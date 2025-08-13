@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>English Learning Helper</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <h1>English Learning Helper</h1>
+
+    <!-- Text to Speech -->
+    <div class="section">
+      <h2>Text to Speech</h2>
+      <textarea id="textInput" placeholder="Type something to hear it..." required></textarea><br>
+      <button onclick="convertTextToSpeech()">Play Pronunciation</button>
+      <div id="loader" class="hidden">Generating voice<span class="dots"></span></div>
+      <div id="ttsResult"></div>
+    </div>
+
+    <!-- Speech to Text -->
+    <div class="section">
+      <h2>Speech to Text</h2>
+      <button onclick="startRecording()">Start Speaking</button>
+      <p id="output">Your speech will appear here...</p>
+    </div>
+  </div>
+
+  <script>
+    // ---------------- TEXT TO SPEECH ----------------
+    async function convertTextToSpeech() {
+      const text = document.getElementById('textInput').value;
+      if (!text.trim()) return alert("Please enter some text!");
+
+      document.getElementById('loader').classList.remove('hidden');
+      document.getElementById('ttsResult').innerHTML = "";
+
+      const response = await fetch('/tts', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({text})
+      });
+
+      const data = await response.json();
+      document.getElementById('loader').classList.add('hidden');
+
+      if (data.audio_url) {
+        document.getElementById('ttsResult').innerHTML =
+          `<audio controls autoplay src="${data.audio_url}?v=${Date.now()}"></audio>`;
+      }
+    }
+
+    // ---------------- SPEECH TO TEXT ----------------
+    function startRecording() {
+      const output = document.getElementById('output');
+      const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+      recognition.lang = 'en-US';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+
+      output.textContent = "Listening...";
+
+      recognition.start();
+
+      recognition.onresult = function(event) {
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          transcript += event.results[i][0].transcript + ' ';
+        }
+        output.textContent = transcript;
+      };
+
+      recognition.onerror = function(event) {
+        output.textContent = "Error: " + event.error;
+      };
+    }
+  </script>
+</body>
+</html>
